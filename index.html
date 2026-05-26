@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adara Residencial · Backlog MD</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #1C2E4A; --navy-dark: #162338; --cream: #F2EFE8;
+      --white: #fff; --border: #e5e7eb; --muted: #9ca3af;
+      --font-d: 'Playfair Display', Georgia, serif;
+      --font-u: 'Outfit', system-ui, sans-serif;
+    }
+    body { font-family: var(--font-u); background: var(--cream); color: var(--navy); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* ── Overlay ── */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,.72);
+      display: flex; align-items: center; justify-content: center; z-index: 500; padding: 16px;
+    }
+    .modal-box { background: var(--white); border-radius: 20px; width: 100%; max-width: 400px; box-shadow: 0 24px 80px rgba(0,0,0,.4); }
+    .modal-box.lg { max-width: 660px; max-height: 90vh; overflow-y: auto; }
+
+    /* ── Name modal ── */
+    .nm-body { padding: 40px 36px; }
+    .nm-body h2 { font-family: var(--font-d); font-size: 26px; color: var(--navy); margin-bottom: 8px; }
+    .nm-body p  { font-size: 14px; color: #6b7280; line-height: 1.65; margin-bottom: 24px; }
+
+    /* ── Inputs ── */
+    .inp {
+      width: 100%; padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 9px;
+      font-size: 14px; font-family: var(--font-u); color: var(--navy); background: #fafafa; outline: none;
+    }
+    .inp:focus { border-color: var(--navy); }
+    textarea.inp { resize: vertical; }
+
+    /* ── Buttons ── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; border: none; cursor: pointer; font-family: var(--font-u); transition: opacity .15s; }
+    .btn:hover { opacity: .82; }
+    .btn-primary { background: var(--navy); color: var(--white); padding: 12px 20px; border-radius: 10px; font-size: 15px; font-weight: 600; width: 100%; margin-top: 14px; }
+    .btn-ghost   { background: #f1f5f9; color: #64748b; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+    .btn-navy    { background: var(--navy); color: var(--white); padding: 10px 16px; border-radius: 9px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .btn-save    { flex: 1; padding: 11px; background: var(--navy); color: var(--white); border-radius: 9px; font-weight: 700; font-size: 14px; }
+    .btn-icon    { background: rgba(255,255,255,.12); color: var(--white); padding: 6px 12px; border-radius: 7px; font-size: 12px; border: 1px solid rgba(255,255,255,.12); }
+
+    /* ── Header ── */
+    header { background: var(--navy); padding: 18px 24px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .h-title { font-family: var(--font-d); font-size: 22px; color: var(--white); line-height: 1.1; }
+    .h-sub   { font-size: 12px; color: rgba(255,255,255,.38); margin-top: 2px; letter-spacing: .5px; }
+    .h-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    #syncLabel { font-size: 11px; color: rgba(255,255,255,.28); }
+
+    /* ── Progress ── */
+    .prog-strip { background: var(--navy-dark); padding: 10px 24px; display: flex; align-items: center; gap: 14px; }
+    .prog-track { flex: 1; background: rgba(255,255,255,.07); border-radius: 3px; height: 5px; overflow: hidden; }
+    .prog-fill  { height: 100%; background: #22c55e; border-radius: 3px; transition: width .6s ease; }
+    .prog-label { font-size: 12px; color: rgba(255,255,255,.38); white-space: nowrap; flex-shrink: 0; }
+
+    /* ── Ctrl bar ── */
+    .ctrl-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .st-pill { padding: 5px 13px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; border: 2px solid transparent; transition: opacity .15s; font-family: var(--font-u); }
+    .st-pill:hover { opacity: .82; }
+    .view-toggle { margin-left: auto; display: flex; gap: 4px; }
+    .view-btn { padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; font-family: var(--font-u); transition: opacity .15s; }
+    .view-btn:hover { opacity: .82; }
+
+    /* ── Filter bar ── */
+    .filt-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .filt-bar select { padding: 7px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--white); cursor: pointer; font-family: var(--font-u); color: var(--navy); outline: none; }
+    #filterCount { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+    /* ── Main ── */
+    main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+
+    /* ── List ── */
+    .item-list { display: flex; flex-direction: column; gap: 9px; }
+    .item-card { background: var(--white); border-radius: 12px; padding: 14px 18px 14px 20px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); cursor: pointer; transition: box-shadow .15s, transform .15s; }
+    .item-card:hover { box-shadow: 0 4px 18px rgba(28,46,74,.12); transform: translateY(-1px); }
+    .card-body { flex: 1; min-width: 0; }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--navy); margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-pills { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .st-badge   { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap; border: 2px solid transparent; flex-shrink: 0; }
+
+    /* ── Pill ── */
+    .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; line-height: 1.6; }
+
+    /* ── Kanban ── */
+    .kanban-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .k-col  { background: var(--white); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .k-head { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+    .k-label { color: var(--white); font-size: 12px; font-weight: 700; }
+    .k-cnt   { background: rgba(255,255,255,.2); color: var(--white); border-radius: 20px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+    .k-body  { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
+    .k-card  { border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+    .k-card:hover { box-shadow: 0 3px 12px rgba(28,46,74,.1); transform: translateY(-1px); }
+    .k-card-title { font-size: 13px; font-weight: 600; color: var(--navy); line-height: 1.4; margin-bottom: 5px; }
+    .k-empty { font-size: 12px; color: #d1d5db; text-align: center; padding: 12px; }
+
+    /* ── Modal content ── */
+    .m-head { background: var(--navy); border-radius: 20px 20px 0 0; padding: 22px 24px; position: sticky; top: 0; z-index: 10; }
+    .m-head-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .m-title { font-family: var(--font-d); font-size: 20px; font-weight: 700; color: var(--white); line-height: 1.35; }
+    .m-meta  { font-size: 11px; color: rgba(255,255,255,.38); margin-top: 6px; }
+    .m-body  { padding: 24px; }
+    .m-close { background: rgba(255,255,255,.12); color: var(--white); border: none; border-radius: 8px; padding: 6px 13px; font-size: 20px; line-height: 1; cursor: pointer; flex-shrink: 0; transition: opacity .15s; }
+    .m-close:hover { opacity: .8; }
+
+    /* ── Labels & sections ── */
+    .lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; display: block; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .crit-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .crit-lbl { font-size: 10px; font-weight: 700; color: #15803d; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .crit-txt { font-size: 13px; color: #166534; line-height: 1.6; }
+    hr.div    { border: none; border-top: 1px solid var(--border); margin: 0 0 18px; }
+
+    /* ── Notes ── */
+    .notes-log { background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
+    .note-line { font-size: 13px; color: #374151; line-height: 1.65; padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+    .note-line:last-child { border-bottom: none; }
+    .no-notes { font-size: 13px; color: var(--muted); font-style: italic; margin-bottom: 12px; }
+    .note-row { display: flex; gap: 8px; }
+    .note-row .inp { flex: 1; }
+
+    /* ── Status selector ── */
+    .st-sel { display: flex; gap: 8px; flex-wrap: wrap; }
+    .st-sel-btn { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; border: 2px solid transparent; transition: opacity .15s; font-family: var(--font-u); }
+    .st-sel-btn:hover { opacity: .82; }
+
+    /* ── Toast ── */
+    #toast { position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: var(--white); padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; z-index: 9999; box-shadow: 0 4px 20px rgba(0,0,0,.25); pointer-events: none; opacity: 0; transition: opacity .2s; }
+    #toast.show { opacity: 1; }
+
+    /* ── Loading ── */
+    #loading { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 16px; }
+    .spinner { width: 36px; height: 36px; border: 3px solid #e2e8f0; border-top-color: var(--navy); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer { text-align: center; padding: 16px 24px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 8px; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="spinner"></div>
+  <span style="font-size:15px;color:#64748b">Conectando…</span>
+</div>
+
+<!-- Name modal -->
+<div id="nameOverlay" class="overlay hidden">
+  <div class="modal-box">
+    <div class="nm-body">
+      <h2>Bienvenido</h2>
+      <p>¿Cómo te identificas en la Mesa Directiva? Tu nombre quedará registrado en cada cambio.</p>
+      <input id="nameInput" class="inp" type="text" placeholder="Tu nombre...">
+      <button id="nameBtn" class="btn btn-primary">Entrar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Item modal -->
+<div id="itemOverlay" class="overlay hidden">
+  <div id="itemModal" class="modal-box lg"></div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- App -->
+<div id="app" class="hidden">
+  <header>
+    <div>
+      <div class="h-title">Adara Residencial</div>
+      <div class="h-sub">Backlog · Mesa Directiva</div>
+    </div>
+    <div class="h-right">
+      <span id="syncLabel"></span>
+      <button class="btn btn-icon" id="userBtn">👤 <span id="userLabel">—</span></button>
+    </div>
+  </header>
+
+  <div class="prog-strip">
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-label" id="progLabel">0/13 completados (0%)</div>
+  </div>
+
+  <div class="ctrl-bar" id="ctrlBar"></div>
+
+  <div class="filt-bar">
+    <select id="filterCat">
+      <option value="all">Categoría: Todas</option>
+      <option>Mantenimiento</option>
+      <option>Infraestructura</option>
+      <option>Equipamiento</option>
+      <option>Legal / Admin</option>
+      <option>Comunidad</option>
+    </select>
+    <select id="filterPrio">
+      <option value="all">Prioridad: Todas</option>
+      <option value="alta">Alta</option>
+      <option value="media">Media</option>
+      <option value="baja">Baja</option>
+    </select>
+    <button id="clearBtn" class="btn btn-ghost hidden" style="color:#dc2626;background:#fef2f2">✕ Limpiar</button>
+    <span id="filterCount"></span>
+  </div>
+
+  <main id="mainContent"></main>
+  <footer>Datos en tiempo real vía Firebase · Adara Residencial Mesa Directiva</footer>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js';
+
+// ── Firebase ──────────────────────────────────────────────────────────────────
+const app = initializeApp({
+  apiKey: "AIzaSyDEkioEmhJn5mEkk-3nXMDZShwDZcmrKkU",
+  authDomain: "adara-backlog.firebaseapp.com",
+  databaseURL: "https://adara-backlog-default-rtdb.firebaseio.com",
+  projectId: "adara-backlog",
+  storageBucket: "adara-backlog.firebasestorage.app",
+  messagingSenderId: "1050346541068",
+  appId: "1:1050346541068:web:6891b383e05147fb0b9e29"
+});
+const db = getDatabase(app);
+const dbRef = ref(db, 'items');
+
+// ── Seed ──────────────────────────────────────────────────────────────────────
+const SEED = [
+  { id:"1",  title:"Cambiar proveedor de jardinería",          cat:"Mantenimiento",   type:"puntual",  desc:"Evaluar opciones y contratar nuevo proveedor de jardinería para áreas comunes.",            crit:"Contrato firmado con nuevo proveedor y primer servicio realizado.",             prio:"alta",  resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"2",  title:"Limpieza por derrame de aceite en calles", cat:"Mantenimiento",   type:"puntual",  desc:"Atender el derrame de aceite de una camioneta en calles del fraccionamiento.",             crit:"Calles limpias, sin residuos ni riesgo de caídas.",                            prio:"alta",  resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"3",  title:"Reglamentos del fraccionamiento",          cat:"Legal / Admin",   type:"continuo", desc:"Actualizar, aprobar, distribuir y dar seguimiento al reglamento interno de Adara.",        crit:"Reglamento vigente aprobado en asamblea y distribuido a todos los residentes.", prio:"alta",  resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"4",  title:"Red internet caseta → Casa Club",          cat:"Infraestructura", type:"puntual",  desc:"Instalación de red de internet desde la caseta de acceso hasta la Casa Club.",             crit:"Conexión funcional y estable en Casa Club, probada por la MD.",                prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"5",  title:"Persianas caseta de acceso",               cat:"Equipamiento",    type:"puntual",  desc:"Adquisición e instalación de persianas en la caseta de acceso principal.",                 crit:"Persianas instaladas y funcionando correctamente.",                             prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"6",  title:"Persianas Casa Club",                      cat:"Equipamiento",    type:"puntual",  desc:"Adquisición e instalación de persianas en la Casa Club.",                                  crit:"Persianas instaladas y funcionando correctamente.",                             prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"7",  title:"Mobiliario Casa Club",                     cat:"Equipamiento",    type:"puntual",  desc:"Definir, cotizar y adquirir el mobiliario necesario para la Casa Club.",                   crit:"Lista aprobada por MD, compra realizada e instalación completa.",               prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"8",  title:"Mobiliario terraza",                       cat:"Equipamiento",    type:"puntual",  desc:"Definir, cotizar y adquirir mobiliario para el área de terraza.",                          crit:"Mobiliario instalado y disponible para uso de residentes.",                     prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"9",  title:"Mobiliario alberca",                       cat:"Equipamiento",    type:"puntual",  desc:"Definir, cotizar y adquirir mobiliario para el área de alberca.",                          crit:"Mobiliario instalado y disponible para uso de residentes.",                     prio:"baja",  resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"10", title:"Cuenta bancaria a nombre de la AC",        cat:"Legal / Admin",   type:"puntual",  desc:"Constitución como Asociación Civil y apertura de cuenta bancaria a nombre de la MD.",      crit:"AC constituida legalmente, cuenta operativa con firmas de la MD.",              prio:"alta",  resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"11", title:"Fecha de la Asamblea General",             cat:"Comunidad",       type:"puntual",  desc:"Definir fecha, preparar agenda y convocar formalmente la Asamblea General.",               crit:"Fecha definida y convocatoria enviada con mínimo 15 días de anticipación.",    prio:"alta",  resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"12", title:"Campaña de avisos a residentes",           cat:"Comunidad",       type:"continuo", desc:"Mantener canal activo con residentes: boletines, avisos y notificaciones.",                crit:"Al menos 1 comunicado mensual, respuesta a reportes en menos de 48 h.",        prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+  { id:"13", title:"Reparaciones de calles y arbotantes",      cat:"Mantenimiento",   type:"continuo", desc:"Seguimiento continuo al inventario de daños en calles, banquetas y arbotantes.",           crit:"Inventario actualizado, urgentes atendidas en menos de 30 días.",              prio:"media", resp:"", status:"backlog", notes:"", ts:null, by:"" },
+];
+
+// ── Config ────────────────────────────────────────────────────────────────────
+const ST = {
+  backlog:      { l:"Backlog",       c:"#64748b", bg:"#f8fafc", br:"#e2e8f0" },
+  "en-gestion": { l:"En gestión",    c:"#1d4ed8", bg:"#eff6ff", br:"#bfdbfe" },
+  bloqueado:    { l:"Bloqueado",     c:"#dc2626", bg:"#fff5f5", br:"#fecaca" },
+  listo:        { l:"Completado ✓",  c:"#15803d", bg:"#f0fdf4", br:"#bbf7d0" },
+};
+const PR = { alta:{ l:"Alta", c:"#dc2626" }, media:{ l:"Media", c:"#d97706" }, baja:{ l:"Baja", c:"#6b7280" } };
+const CT = {
+  "Mantenimiento":   { c:"#6d28d9", bg:"#ede9fe" }, "Infraestructura":{ c:"#0369a1", bg:"#dbeafe" },
+  "Equipamiento":    { c:"#0f766e", bg:"#ccfbf1" }, "Legal / Admin":  { c:"#b45309", bg:"#fef3c7" },
+  "Comunidad":       { c:"#9d174d", bg:"#fce7f3" },
+};
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let items=[], user='', selId=null, fSt='all', fCt='all', fPr='all', viewMode='lista', isEditing=false;
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const fmt = iso => iso ? new Date(iso).toLocaleString('es-MX',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+const pill = (c,bg,t) => `<span class="pill" style="color:${c};background:${bg}">${t}</span>`;
+
+let _tt;
+function tip(msg) {
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(_tt); _tt=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+async function save(item) {
+  const u = { ...item, ts:new Date().toISOString(), by:user||'—' };
+  await set(ref(db,`items/${item.id}`), u);
+  return u;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function getFiltered() {
+  return items.filter(i=>(fSt==='all'||i.status===fSt)&&(fCt==='all'||i.cat===fCt)&&(fPr==='all'||i.prio===fPr));
+}
+
+function renderCtrl() {
+  const cnt = Object.keys(ST).reduce((a,k)=>({...a,[k]:items.filter(i=>i.status===k).length}),{});
+  const pills = Object.entries(ST).map(([k,v])=>{
+    const on=fSt===k;
+    return `<button class="st-pill" data-fst="${k}" style="background:${on?v.c:v.bg};color:${on?'#fff':v.c};border-color:${v.br}">${v.l} <strong>${cnt[k]}</strong></button>`;
+  }).join('');
+  const views = ['lista','kanban'].map(m=>{
+    const on=viewMode===m;
+    return `<button class="view-btn" data-view="${m}" style="background:${on?'#1C2E4A':'#f1f5f9'};color:${on?'#fff':'#64748b'}">${m==='lista'?'≡ Lista':'⧈ Kanban'}</button>`;
+  }).join('');
+  $('ctrlBar').innerHTML = pills + `<div class="view-toggle">${views}</div>`;
+}
+
+function renderStats() {
+  const listo=items.filter(i=>i.status==='listo').length;
+  const pct=items.length?Math.round(listo/items.length*100):0;
+  $('progFill').style.width=pct+'%';
+  $('progLabel').textContent=`${listo}/${items.length} completados (${pct}%)`;
+  renderCtrl();
+}
+
+function renderList() {
+  const f=getFiltered();
+  $('filterCount').textContent=`${f.length} ítem${f.length!==1?'s':''}`;
+  $('clearBtn').classList.toggle('hidden', fSt==='all'&&fCt==='all'&&fPr==='all');
+  if(viewMode==='lista') {
+    if(!f.length){ $('mainContent').innerHTML='<div style="text-align:center;padding:48px;color:#9ca3af;font-size:15px">Sin ítems con los filtros aplicados.</div>'; return; }
+    $('mainContent').innerHTML=`<div class="item-list">${f.map(cardHTML).join('')}</div>`;
+  } else {
+    $('mainContent').innerHTML=`<div class="kanban-grid">${Object.entries(ST).map(([k,v])=>kanbanCol(k,v,f)).join('')}</div>`;
+  }
+}
+
+function cardHTML(it) {
+  const sc=ST[it.status],pc=PR[it.prio],cc=CT[it.cat];
+  const nc=it.notes?.trim()?it.notes.trim().split('\n').length:0;
+  return `<div class="item-card" data-open="${it.id}" style="border-left:4px solid ${pc?.c}">
+    <div class="card-body">
+      <div class="card-title">${it.title}</div>
+      <div class="card-pills">
+        ${pill(cc?.c,cc?.bg,it.cat)}
+        ${pill(it.type==='puntual'?'#0369a1':'#6d28d9',it.type==='puntual'?'#dbeafe':'#ede9fe',it.type==='puntual'?'🎯 Puntual':'🔄 Continuo')}
+        ${it.resp?pill('#64748b','#f1f5f9','👤 '+it.resp):''}
+        ${nc?pill('#92400e','#fef3c7','💬 '+nc):''}
+      </div>
+    </div>
+    <span class="st-badge" style="background:${sc?.bg};color:${sc?.c};border-color:${sc?.br}">${sc?.l}</span>
+  </div>`;
+}
+
+function kanbanCol(k,v,f) {
+  const col=f.filter(i=>i.status===k);
+  const cards=col.length?col.map(it=>{
+    const pc=PR[it.prio],cc=CT[it.cat];
+    return `<div class="k-card" data-open="${it.id}" style="background:${v.bg};border-left:3px solid ${pc?.c}">
+      <div class="k-card-title">${it.title}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap">${pill(cc?.c,cc?.bg,it.cat)}</div>
+      ${it.resp?`<div style="font-size:11px;color:#9ca3af;margin-top:4px">👤 ${it.resp}</div>`:''}
+    </div>`;
+  }).join(''):'<div class="k-empty">Vacío</div>';
+  return `<div class="k-col">
+    <div class="k-head" style="background:${v.c}">
+      <span class="k-label">${v.l}</span><span class="k-cnt">${col.length}</span>
+    </div>
+    <div class="k-body">${cards}</div>
+  </div>`;
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openModal(id) { selId=id; isEditing=false; buildModal(); $('itemOverlay').classList.remove('hidden'); }
+function closeModal()  { selId=null; isEditing=false; $('itemOverlay').classList.add('hidden'); $('itemModal').innerHTML=''; }
+
+function buildModal() {
+  const it=items.find(i=>i.id===selId); if(!it) return closeModal();
+  const sc=ST[it.status],pc=PR[it.prio],cc=CT[it.cat];
+
+  const stBtns=Object.entries(ST).map(([k,v])=>{
+    const on=it.status===k;
+    return `<button class="st-sel-btn" data-ss="${k}" data-sid="${it.id}" style="background:${on?v.c:v.bg};color:${on?'#fff':v.c};border-color:${v.br}">${v.l}</button>`;
+  }).join('');
+
+  const notesHTML=it.notes?.trim()
+    ? `<div class="notes-log">${it.notes.trim().split('\n').reverse().map(l=>`<div class="note-line">${l}</div>`).join('')}</div>`
+    : `<p class="no-notes">Sin notas aún. Agrega el primer avance.</p>`;
+
+  const body = isEditing ? `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="grid2">
+        <div><label class="lbl">Prioridad</label>
+          <select id="ePrio" class="inp">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${it.prio===k?' selected':''}>${v.l}</option>`).join('')}</select>
+        </div>
+        <div><label class="lbl">Responsable</label>
+          <input id="eResp" class="inp" value="${it.resp}" placeholder="Nombre"></div>
+      </div>
+      <div><label class="lbl">Descripción</label>
+        <textarea id="eDesc" class="inp" style="height:82px">${it.desc}</textarea></div>
+      <div><label class="lbl">Criterio de completado</label>
+        <textarea id="eCrit" class="inp" style="height:70px">${it.crit}</textarea></div>
+      <div style="display:flex;gap:8px">
+        <button id="saveBtn" class="btn btn-save">Guardar cambios</button>
+        <button id="cancelBtn" class="btn btn-ghost">Cancelar</button>
+      </div>
+    </div>` : `
+    <div class="grid2">
+      <div><span class="lbl">Prioridad</span><span style="font-weight:700;color:${pc?.c};font-size:14px">● ${pc?.l}</span></div>
+      <div><span class="lbl">Responsable</span><span style="font-size:14px;color:${it.resp?'#1C2E4A':'#9ca3af'}">${it.resp||'Sin asignar'}</span></div>
+    </div>
+    ${it.desc?`<div style="margin-bottom:14px"><span class="lbl">Descripción</span><p style="font-size:14px;color:#374151;line-height:1.65">${it.desc}</p></div>`:''}
+    ${it.crit?`<div class="crit-box"><div class="crit-lbl">✓ Criterio de completado</div><div class="crit-txt">${it.crit}</div></div>`:''}
+    <button id="editBtn" class="btn btn-ghost" style="margin-bottom:16px">✎ Editar campos</button>`;
+
+  $('itemModal').innerHTML=`
+    <div class="m-head">
+      <div class="m-head-inner">
+        <div style="flex:1">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            ${pill(cc?.c,cc?.bg,it.cat)}
+            ${pill(it.type==='puntual'?'#0369a1':'#6d28d9',it.type==='puntual'?'#dbeafe':'#ede9fe',it.type==='puntual'?'🎯 Puntual':'🔄 Continuo')}
+          </div>
+          <div class="m-title">${it.title}</div>
+          ${it.by?`<div class="m-meta">Actualizado por ${it.by} · ${fmt(it.ts)}</div>`:''}
+        </div>
+        <button class="m-close" id="mClose">×</button>
+      </div>
+    </div>
+    <div class="m-body">
+      <div style="margin-bottom:20px">
+        <span class="lbl">Estado</span>
+        <div class="st-sel">${stBtns}</div>
+      </div>
+      ${body}
+      <hr class="div" style="margin-top:16px">
+      <span class="lbl" style="display:block;padding-top:18px;margin-bottom:8px">Bitácora de avances</span>
+      ${notesHTML}
+      <div class="note-row">
+        <input id="noteInp" class="inp" placeholder="Escribe un avance o nota...">
+        <button id="noteBtn" class="btn btn-navy">+ Agregar</button>
+      </div>
+    </div>`;
+
+  // Wire modal events
+  $('mClose').onclick = closeModal;
+
+  document.querySelectorAll('[data-ss]').forEach(b => {
+    b.onclick = async () => {
+      const cur=items.find(i=>i.id===b.dataset.sid); if(!cur) return;
+      await save({...cur, status:b.dataset.ss});
+      tip('Estado actualizado');
+    };
+  });
+
+  const doNote = async () => {
+    const txt=$('noteInp').value.trim(); if(!txt) return;
+    const cur=items.find(i=>i.id===selId); if(!cur) return;
+    const line=`[${fmt(new Date().toISOString())} · ${user||'—'}] ${txt}`;
+    await save({...cur, notes:cur.notes?.trim()?`${cur.notes}\n${line}`:line});
+    $('noteInp').value=''; tip('Nota agregada');
+  };
+  $('noteBtn').onclick = doNote;
+  $('noteInp').onkeydown = e => { if(e.key==='Enter'&&!e.shiftKey) doNote(); };
+
+  if(isEditing) {
+    $('saveBtn').onclick = async () => {
+      const cur=items.find(i=>i.id===selId); if(!cur) return;
+      await save({...cur, prio:$('ePrio').value, resp:$('eResp').value.trim(), desc:$('eDesc').value.trim(), crit:$('eCrit').value.trim()});
+      isEditing=false; tip('Cambios guardados');
+    };
+    $('cancelBtn').onclick = () => { isEditing=false; buildModal(); };
+  } else {
+    $('editBtn').onclick = () => { isEditing=true; buildModal(); };
+  }
+}
+
+// ── Firebase listener ─────────────────────────────────────────────────────────
+onValue(dbRef, snap => {
+  const data=snap.val();
+  if(!data) {
+    const obj={}; SEED.forEach(i=>{obj[i.id]=i;}); set(dbRef,obj); return;
+  }
+  items=Object.values(data).sort((a,b)=>parseInt(a.id)-parseInt(b.id));
+  $('syncLabel').textContent=`↻ ${new Date().toLocaleTimeString('es-MX',{timeStyle:'short'})}`;
+  renderStats(); renderList();
+  if(selId&&!isEditing) buildModal();
+  $('loading').classList.add('hidden');
+  $('app').classList.remove('hidden');
+});
+
+// ── Events ────────────────────────────────────────────────────────────────────
+function showNameModal() { $('nameOverlay').classList.remove('hidden'); setTimeout(()=>$('nameInput').focus(),50); }
+function hideNameModal() { $('nameOverlay').classList.add('hidden'); }
+
+const stored=localStorage.getItem('adara-user');
+if(stored){ user=stored; } else { showNameModal(); }
+
+$('nameBtn').onclick = () => {
+  const n=$('nameInput').value.trim(); if(!n) return;
+  user=n; localStorage.setItem('adara-user',n); $('userLabel').textContent=n; hideNameModal();
+};
+$('nameInput').onkeydown = e => { if(e.key==='Enter') $('nameBtn').click(); };
+
+$('userBtn').onclick = () => { $('nameInput').value=user; showNameModal(); };
+
+// Ctrl bar delegation
+$('ctrlBar').addEventListener('click', e=>{
+  const fp=e.target.closest('[data-fst]'), vw=e.target.closest('[data-view]');
+  if(fp){ fSt=fSt===fp.dataset.fst?'all':fp.dataset.fst; renderStats(); renderList(); }
+  if(vw){ viewMode=vw.dataset.view; renderStats(); renderList(); }
+});
+
+$('filterCat').onchange  = e=>{ fCt=e.target.value; renderList(); };
+$('filterPrio').onchange = e=>{ fPr=e.target.value; renderList(); };
+$('clearBtn').onclick    = ()=>{ fSt=fCt=fPr='all'; $('filterCat').value='all'; $('filterPrio').value='all'; renderStats(); renderList(); };
+
+// Card open delegation
+document.addEventListener('click', e=>{
+  if($('itemOverlay').contains(e.target)) return;
+  const c=e.target.closest('[data-open]'); if(c) openModal(c.dataset.open);
+});
+
+// Overlay backdrop
+$('itemOverlay').onclick = e=>{ if(e.target===$('itemOverlay')) closeModal(); };
+
+// Update user label
+if(user) $('userLabel').textContent=user;
+</script>
+</body>
+</html>
